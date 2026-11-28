@@ -36,8 +36,8 @@
             "limit": {
               "description": "Max tasks to return (default 50).",
               "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
+              "minimum": 1,
+              "maximum": 200
             }
           },
           "additionalProperties": false
@@ -60,6 +60,7 @@
             "name": {
               "type": "string",
               "minLength": 1,
+              "maxLength": 200,
               "description": "Task name in Hebrew."
             },
             "category": {
@@ -74,6 +75,8 @@
               "description": "Task category."
             },
             "days": {
+              "minItems": 1,
+              "maxItems": 7,
               "type": "array",
               "items": {
                 "type": "string",
@@ -91,28 +94,43 @@
             },
             "startTime": {
               "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
               "description": "Start time \"HH:MM\"."
             },
             "endTime": {
               "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
               "description": "End time \"HH:MM\"."
             },
             "meaning": {
               "description": "Why this task matters.",
-              "type": "string"
+              "type": "string",
+              "maxLength": 2000
             },
             "workoutDetails": {
               "description": "Per-day workout plan, only for כושר tasks.",
+              "maxItems": 7,
               "type": "array",
               "items": {
                 "type": "object",
                 "properties": {
                   "day": {
                     "type": "string",
+                    "enum": [
+                      "ראשון",
+                      "שני",
+                      "שלישי",
+                      "רביעי",
+                      "חמישי",
+                      "שישי",
+                      "שבת"
+                    ],
                     "description": "Day of week in Hebrew."
                   },
                   "description": {
                     "type": "string",
+                    "minLength": 1,
+                    "maxLength": 5000,
                     "description": "Exercises, e.g. \"1. לחיצת חזה – 4x8-10, 2. ...\""
                   }
                 },
@@ -155,7 +173,9 @@
             },
             "date": {
               "description": "Date \"YYYY-MM-DD\". Defaults to today in Asia/Jerusalem.",
-              "type": "string"
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             },
             "completed": {
               "description": "Defaults to true.",
@@ -185,8 +205,8 @@
             "days": {
               "description": "How many past days of completions to include (default 7, max 90).",
               "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
+              "minimum": 1,
+              "maximum": 90
             }
           },
           "additionalProperties": false
@@ -208,29 +228,35 @@
           "properties": {
             "date": {
               "description": "Date \"YYYY-MM-DD\". Defaults to today in Asia/Jerusalem.",
-              "type": "string"
+              "type": "string",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
             },
             "learned": {
               "description": "What the user learned today.",
-              "type": "string"
+              "type": "string",
+              "maxLength": 5000
             },
             "hard": {
               "description": "What was hard today.",
-              "type": "string"
+              "type": "string",
+              "maxLength": 5000
             },
             "improve": {
               "description": "What to improve tomorrow.",
-              "type": "string"
+              "type": "string",
+              "maxLength": 5000
             },
             "grateful": {
               "description": "What the user is grateful for.",
-              "type": "string"
+              "type": "string",
+              "maxLength": 5000
             },
             "score": {
               "description": "Day score 1-10.",
               "type": "integer",
-              "minimum": -9007199254740991,
-              "maximum": 9007199254740991
+              "minimum": 1,
+              "maximum": 10
             }
           },
           "additionalProperties": false
