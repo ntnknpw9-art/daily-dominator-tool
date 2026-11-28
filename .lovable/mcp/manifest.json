@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sdk_version": "0.24.0",
+  "sdk_version": "3.6.0",
   "path": "/functions/v1/mcp",
   "auth": {
     "type": "oauth",
@@ -26,19 +26,21 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
             "category": {
-              "type": "string",
-              "description": "Optional category filter: כושר, לימודים, כסף, משמעת, אישי"
+              "description": "Optional category filter: כושר, לימודים, כסף, משמעת, אישי",
+              "type": "string"
             },
             "limit": {
+              "description": "Max tasks to return (default 50).",
               "type": "integer",
-              "description": "Max tasks to return (default 50)."
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
             }
           },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -52,6 +54,7 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
             "name": {
@@ -95,10 +98,11 @@
               "description": "End time \"HH:MM\"."
             },
             "meaning": {
-              "type": "string",
-              "description": "Why this task matters."
+              "description": "Why this task matters.",
+              "type": "string"
             },
             "workoutDetails": {
+              "description": "Per-day workout plan, only for כושר tasks.",
               "type": "array",
               "items": {
                 "type": "object",
@@ -115,10 +119,8 @@
                 "required": [
                   "day",
                   "description"
-                ],
-                "additionalProperties": false
-              },
-              "description": "Per-day workout plan, only for כושר tasks."
+                ]
+              }
             }
           },
           "required": [
@@ -128,8 +130,7 @@
             "startTime",
             "endTime"
           ],
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -143,27 +144,28 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
             "taskId": {
               "type": "string",
               "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
               "description": "Task id from list_tasks."
             },
             "date": {
-              "type": "string",
-              "description": "Date \"YYYY-MM-DD\". Defaults to today in Asia/Jerusalem."
+              "description": "Date \"YYYY-MM-DD\". Defaults to today in Asia/Jerusalem.",
+              "type": "string"
             },
             "completed": {
-              "type": "boolean",
-              "description": "Defaults to true."
+              "description": "Defaults to true.",
+              "type": "boolean"
             }
           },
           "required": [
             "taskId"
           ],
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -177,15 +179,17 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
             "days": {
+              "description": "How many past days of completions to include (default 7, max 90).",
               "type": "integer",
-              "description": "How many past days of completions to include (default 7, max 90)."
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
             }
           },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          "additionalProperties": false
         },
         "outputSchema": null
       },
@@ -199,35 +203,37 @@
           "openWorldHint": false
         },
         "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
           "type": "object",
           "properties": {
             "date": {
-              "type": "string",
-              "description": "Date \"YYYY-MM-DD\". Defaults to today in Asia/Jerusalem."
+              "description": "Date \"YYYY-MM-DD\". Defaults to today in Asia/Jerusalem.",
+              "type": "string"
             },
             "learned": {
-              "type": "string",
-              "description": "What the user learned today."
+              "description": "What the user learned today.",
+              "type": "string"
             },
             "hard": {
-              "type": "string",
-              "description": "What was hard today."
+              "description": "What was hard today.",
+              "type": "string"
             },
             "improve": {
-              "type": "string",
-              "description": "What to improve tomorrow."
+              "description": "What to improve tomorrow.",
+              "type": "string"
             },
             "grateful": {
-              "type": "string",
-              "description": "What the user is grateful for."
+              "description": "What the user is grateful for.",
+              "type": "string"
             },
             "score": {
+              "description": "Day score 1-10.",
               "type": "integer",
-              "description": "Day score 1-10."
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
             }
           },
-          "additionalProperties": false,
-          "$schema": "http://json-schema.org/draft-07/schema#"
+          "additionalProperties": false
         },
         "outputSchema": null
       }
