@@ -16,7 +16,18 @@ serve(async (req) => {
         status: auth.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const { analysisText } = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > 60_000) {
+      return new Response(JSON.stringify({ error: "Request too large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    let body: any;
+    try { body = JSON.parse(rawBody); } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const analysisText = body?.analysisText;
+    if (typeof analysisText !== "string" || analysisText.trim().length === 0 || analysisText.length > 50_000) {
+      return new Response(JSON.stringify({ error: "Invalid analysis text" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY missing");
 
@@ -74,12 +85,12 @@ serve(async (req) => {
           { role: "user", content: `פרופיל המשתמש:\n\n${analysisText}\n\nבנה את התוכנית הכי טובה האפשרית עבורו. החזר JSON בלבד.` },
         ],
         response_format: { type: "json_object" },
+        max_tokens: 6000,
       }),
     });
 
     if (!response.ok) {
-      const t = await response.text();
-      console.error("AI error:", response.status, t);
+      console.error("ai-plan-extract: gateway error", response.status);
       if (response.status === 402) {
         return new Response(JSON.stringify({ error: "אזלו הקרדיטים של ה-AI", code: 402 }), {
           status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" },

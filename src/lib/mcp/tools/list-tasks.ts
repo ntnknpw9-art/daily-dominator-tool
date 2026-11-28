@@ -12,7 +12,7 @@ export default defineTool({
       .string()
       .optional()
       .describe('Optional category filter: כושר, לימודים, כסף, משמעת, אישי'),
-    limit: z.number().int().optional().describe("Max tasks to return (default 50)."),
+    limit: z.number().int().min(1).max(200).optional().describe("Max tasks to return (default 50)."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ category, limit }, ctx) => {

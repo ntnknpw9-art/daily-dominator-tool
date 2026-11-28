@@ -53,7 +53,7 @@ var list_tasks_default = defineTool({
   description: "List the signed-in user's recurring tasks (name, category, time window, days of week and workout details).",
   inputSchema: {
     category: z.string().optional().describe("Optional category filter: \u05DB\u05D5\u05E9\u05E8, \u05DC\u05D9\u05DE\u05D5\u05D3\u05D9\u05DD, \u05DB\u05E1\u05E3, \u05DE\u05E9\u05DE\u05E2\u05EA, \u05D0\u05D9\u05E9\u05D9"),
-    limit: z.number().int().optional().describe("Max tasks to return (default 50).")
+    limit: z.number().int().min(1).max(200).optional().describe("Max tasks to return (default 50).")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ category, limit }, ctx) => {
@@ -74,18 +74,18 @@ var create_task_default = defineTool2({
   title: "Create task",
   description: "Create a new recurring task for the signed-in user. Optionally include per-day workout details.",
   inputSchema: {
-    name: z2.string().trim().min(1).describe("Task name in Hebrew."),
+    name: z2.string().trim().min(1).max(200).describe("Task name in Hebrew."),
     category: z2.enum(["\u05DB\u05D5\u05E9\u05E8", "\u05DC\u05D9\u05DE\u05D5\u05D3\u05D9\u05DD", "\u05DB\u05E1\u05E3", "\u05DE\u05E9\u05DE\u05E2\u05EA", "\u05D0\u05D9\u05E9\u05D9"]).describe("Task category."),
-    days: z2.array(z2.enum(["\u05E8\u05D0\u05E9\u05D5\u05DF", "\u05E9\u05E0\u05D9", "\u05E9\u05DC\u05D9\u05E9\u05D9", "\u05E8\u05D1\u05D9\u05E2\u05D9", "\u05D7\u05DE\u05D9\u05E9\u05D9", "\u05E9\u05D9\u05E9\u05D9", "\u05E9\u05D1\u05EA"])).describe("Days of the week the task repeats on."),
-    startTime: z2.string().describe('Start time "HH:MM".'),
-    endTime: z2.string().describe('End time "HH:MM".'),
-    meaning: z2.string().optional().describe("Why this task matters."),
+    days: z2.array(z2.enum(["\u05E8\u05D0\u05E9\u05D5\u05DF", "\u05E9\u05E0\u05D9", "\u05E9\u05DC\u05D9\u05E9\u05D9", "\u05E8\u05D1\u05D9\u05E2\u05D9", "\u05D7\u05DE\u05D9\u05E9\u05D9", "\u05E9\u05D9\u05E9\u05D9", "\u05E9\u05D1\u05EA"])).min(1).max(7).describe("Days of the week the task repeats on."),
+    startTime: z2.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe('Start time "HH:MM".'),
+    endTime: z2.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe('End time "HH:MM".'),
+    meaning: z2.string().max(2e3).optional().describe("Why this task matters."),
     workoutDetails: z2.array(
       z2.object({
-        day: z2.string().describe("Day of week in Hebrew."),
-        description: z2.string().describe('Exercises, e.g. "1. \u05DC\u05D7\u05D9\u05E6\u05EA \u05D7\u05D6\u05D4 \u2013 4x8-10, 2. ..."')
+        day: z2.enum(["\u05E8\u05D0\u05E9\u05D5\u05DF", "\u05E9\u05E0\u05D9", "\u05E9\u05DC\u05D9\u05E9\u05D9", "\u05E8\u05D1\u05D9\u05E2\u05D9", "\u05D7\u05DE\u05D9\u05E9\u05D9", "\u05E9\u05D9\u05E9\u05D9", "\u05E9\u05D1\u05EA"]).describe("Day of week in Hebrew."),
+        description: z2.string().min(1).max(5e3).describe('Exercises, e.g. "1. \u05DC\u05D7\u05D9\u05E6\u05EA \u05D7\u05D6\u05D4 \u2013 4x8-10, 2. ..."')
       })
-    ).optional().describe("Per-day workout plan, only for \u05DB\u05D5\u05E9\u05E8 tasks.")
+    ).max(7).optional().describe("Per-day workout plan, only for \u05DB\u05D5\u05E9\u05E8 tasks.")
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   handler: async (input, ctx) => {
@@ -114,7 +114,7 @@ var complete_task_default = defineTool3({
   description: "Mark one of the signed-in user's tasks as completed (or not completed) for a given date.",
   inputSchema: {
     taskId: z3.string().uuid().describe("Task id from list_tasks."),
-    date: z3.string().optional().describe('Date "YYYY-MM-DD". Defaults to today in Asia/Jerusalem.'),
+    date: z3.iso.date().optional().describe('Date "YYYY-MM-DD". Defaults to today in Asia/Jerusalem.'),
     completed: z3.boolean().optional().describe("Defaults to true.")
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -122,7 +122,11 @@ var complete_task_default = defineTool3({
     if (!ctx.isAuthenticated()) return unauthenticated();
     const completionDate = date ?? todayInJerusalem();
     const isDone = completed ?? true;
-    const { data, error } = await supabaseForUser(ctx).from("task_completions").upsert(
+    const client = supabaseForUser(ctx);
+    const { data: ownedTask, error: taskError } = await client.from("tasks").select("id").eq("id", taskId).eq("user_id", ctx.getUserId()).maybeSingle();
+    if (taskError) return failure(taskError.message);
+    if (!ownedTask) return failure("\u05D4\u05DE\u05E9\u05D9\u05DE\u05D4 \u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D4");
+    const { data, error } = await client.from("task_completions").upsert(
       {
         user_id: ctx.getUserId(),
         task_id: taskId,
@@ -147,7 +151,7 @@ var get_progress_default = defineTool4({
   title: "Get progress & streak",
   description: "Get the signed-in user's discipline stats: XP, level, current and longest streak, total completed tasks, plus recent completions.",
   inputSchema: {
-    days: z4.number().int().optional().describe("How many past days of completions to include (default 7, max 90).")
+    days: z4.number().int().min(1).max(90).optional().describe("How many past days of completions to include (default 7, max 90).")
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ days }, ctx) => {
@@ -179,12 +183,12 @@ var add_journal_entry_default = defineTool5({
   title: "Add reflection journal entry",
   description: "Create or update the signed-in user's daily reflection journal entry (what was learned, what was hard, what to improve, gratitude, day score).",
   inputSchema: {
-    date: z5.string().optional().describe('Date "YYYY-MM-DD". Defaults to today in Asia/Jerusalem.'),
-    learned: z5.string().optional().describe("What the user learned today."),
-    hard: z5.string().optional().describe("What was hard today."),
-    improve: z5.string().optional().describe("What to improve tomorrow."),
-    grateful: z5.string().optional().describe("What the user is grateful for."),
-    score: z5.number().int().optional().describe("Day score 1-10.")
+    date: z5.iso.date().optional().describe('Date "YYYY-MM-DD". Defaults to today in Asia/Jerusalem.'),
+    learned: z5.string().max(5e3).optional().describe("What the user learned today."),
+    hard: z5.string().max(5e3).optional().describe("What was hard today."),
+    improve: z5.string().max(5e3).optional().describe("What to improve tomorrow."),
+    grateful: z5.string().max(5e3).optional().describe("What the user is grateful for."),
+    score: z5.number().int().min(1).max(10).optional().describe("Day score 1-10.")
   },
   annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   handler: async ({ date, learned, hard, improve, grateful, score }, ctx) => {

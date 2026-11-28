@@ -10,7 +10,7 @@ export default defineTool({
   inputSchema: {
     taskId: z.string().uuid().describe("Task id from list_tasks."),
     date: z
-      .string()
+      .iso.date()
       .optional()
       .describe('Date "YYYY-MM-DD". Defaults to today in Asia/Jerusalem.'),
     completed: z.boolean().optional().describe("Defaults to true."),
@@ -20,8 +20,17 @@ export default defineTool({
     if (!ctx.isAuthenticated()) return unauthenticated();
     const completionDate = date ?? todayInJerusalem();
     const isDone = completed ?? true;
+    const client = supabaseForUser(ctx);
+    const { data: ownedTask, error: taskError } = await client
+      .from("tasks")
+      .select("id")
+      .eq("id", taskId)
+      .eq("user_id", ctx.getUserId())
+      .maybeSingle();
+    if (taskError) return failure(taskError.message);
+    if (!ownedTask) return failure("המשימה לא נמצאה");
 
-    const { data, error } = await supabaseForUser(ctx)
+    const { data, error } = await client
       .from("task_completions")
       .upsert(
         {

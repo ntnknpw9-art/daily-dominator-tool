@@ -8,25 +8,30 @@ export default defineTool({
   description:
     "Create a new recurring task for the signed-in user. Optionally include per-day workout details.",
   inputSchema: {
-    name: z.string().trim().min(1).describe("Task name in Hebrew."),
+    name: z.string().trim().min(1).max(200).describe("Task name in Hebrew."),
     category: z
       .enum(["כושר", "לימודים", "כסף", "משמעת", "אישי"])
       .describe("Task category."),
     days: z
       .array(z.enum(["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]))
+      .min(1)
+      .max(7)
       .describe("Days of the week the task repeats on."),
-    startTime: z.string().describe('Start time "HH:MM".'),
-    endTime: z.string().describe('End time "HH:MM".'),
-    meaning: z.string().optional().describe("Why this task matters."),
+    startTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe('Start time "HH:MM".'),
+    endTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).describe('End time "HH:MM".'),
+    meaning: z.string().max(2000).optional().describe("Why this task matters."),
     workoutDetails: z
       .array(
         z.object({
-          day: z.string().describe("Day of week in Hebrew."),
+          day: z.enum(["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"]).describe("Day of week in Hebrew."),
           description: z
             .string()
+            .min(1)
+            .max(5000)
             .describe('Exercises, e.g. "1. לחיצת חזה – 4x8-10, 2. ..."'),
         }),
       )
+      .max(7)
       .optional()
       .describe("Per-day workout plan, only for כושר tasks."),
   },

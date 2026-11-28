@@ -331,8 +331,14 @@ const CalorieTracker = () => {
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      toast.error('אנא בחר קובץ תמונה');
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      toast.error('ניתן להעלות רק תמונות JPEG, PNG או WebP');
+      e.target.value = '';
+      return;
+    }
+    if (file.size <= 0 || file.size > 8 * 1024 * 1024) {
+      toast.error('התמונה גדולה מדי (מקס׳ 8MB)');
+      e.target.value = '';
       return;
     }
     const reader = new FileReader();

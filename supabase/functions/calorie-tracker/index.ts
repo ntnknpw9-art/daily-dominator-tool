@@ -20,7 +20,18 @@ serve(async (req) => {
       });
     }
 
-    const { type, data } = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > 12_000_000) {
+      return new Response(JSON.stringify({ error: "Request too large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    let body: any;
+    try { body = JSON.parse(rawBody); } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const { type, data } = body ?? {};
+    if (!data || typeof data !== "object") {
+      return new Response(JSON.stringify({ error: "Invalid input" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY is not configured");
 
@@ -29,6 +40,12 @@ serve(async (req) => {
 
     if (type === "calculate_needs") {
       const { age, gender, height, weight, activityLevel, goal } = data;
+      if (!Number.isFinite(age) || age < 13 || age > 100 || !Number.isFinite(height) || height < 100 || height > 250 || !Number.isFinite(weight) || weight < 30 || weight > 400) {
+        return new Response(JSON.stringify({ error: "Invalid profile values" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (!["male", "female"].includes(gender) || !["sedentary", "light", "moderate", "active", "very_active"].includes(activityLevel) || !["lose", "maintain", "gain", "cut", "bulk", "recomp"].includes(goal)) {
+        return new Response(JSON.stringify({ error: "Invalid profile options" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
       systemPrompt = `אתה דיאטן מומחה. חשב צריכת קלוריות יומית מומלצת ומאקרו (חלבונים, שומנים, פחמימות) לפי הנתונים.
 השתמש בנוסחת Mifflin-St Jeor לחישוב BMR ואז התאם לפי רמת פעילות ומטרה.
 החזר JSON בלבד בפורמט הבא (בלי markdown, בלי backticks):
@@ -36,13 +53,21 @@ serve(async (req) => {
       userContent = `גיל: ${age}, מין: ${gender}, גובה: ${height} ס"מ, משקל: ${weight} ק"ג, רמת פעילות: ${activityLevel}, מטרה: ${goal}`;
     } else if (type === "analyze_food") {
       const { foodDescription } = data;
+      if (typeof foodDescription !== "string" || foodDescription.trim().length === 0 || foodDescription.length > 2000) {
+        return new Response(JSON.stringify({ error: "Invalid food description" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
       systemPrompt = `אתה דיאטן מומחה. נתח את המאכל שהמשתמש מתאר והחזר את הערכים התזונתיים המשוערים.
 החזר JSON בלבד בפורמט הבא (בלי markdown, בלי backticks):
 {"name": "string in Hebrew", "calories": number, "protein": number, "fat": number, "carbs": number, "portion": "string in Hebrew"}`;
       userContent = `נתח את המאכל הבא: ${foodDescription}`;
     } else if (type === "scan_food") {
       const { imageBase64, mimeType } = data;
-      if (!imageBase64) throw new Error("Missing image data");
+      if (typeof imageBase64 !== "string" || imageBase64.length === 0 || imageBase64.length > 11_500_000 || !/^[A-Za-z0-9+/=]+$/.test(imageBase64)) {
+        return new Response(JSON.stringify({ error: "Invalid image data" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+        return new Response(JSON.stringify({ error: "Unsupported image type" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
 
       systemPrompt = `אתה דיאטן מומחה מהשורה הראשונה עם ניסיון של 20 שנה. נתח את התמונה של האוכל בדיוק מרבי.
 
@@ -102,6 +127,7 @@ serve(async (req) => {
         body: JSON.stringify({
           model,
           messages,
+          max_tokens: 2500,
         }),
       }
     );
@@ -119,8 +145,7 @@ serve(async (req) => {
           { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
-      const t = await response.text();
-      console.error("AI gateway error:", response.status, t);
+      console.error("calorie-tracker: gateway error", response.status);
       return new Response(
         JSON.stringify({ error: "שגיאה בשירות ה-AI" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

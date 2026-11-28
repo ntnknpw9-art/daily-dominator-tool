@@ -14,9 +14,12 @@
 # Radar labels (Nov 2026)
 - [x] Performance-profile radar: RTL page flipped Recharts' start/end tick anchors, pulling long labels inside the chart; custom tick renderer now places every label outside the grid. Verified in the running app.
 # Comprehensive security audit (Nov 2026)
-- [x] Run the quick database scan: no basic findings; start the deep code scan.
-- [ ] Audit authentication, admin authorization, forms, storage, payments, MCP and edge functions; fix only confirmed vulnerabilities.
-- [ ] Remediate vulnerable production dependencies and re-scan the lockfile.
-- [ ] Run controlled authorization/input tests without modifying real user data.
-- [ ] Produce the final severity, fixes, verification and open-issues report.
-- [ ] Review deep-scan findings when the background scan completes.
+- [x] Run quick and deep scans; review all seven deep findings.
+- [x] Fix verified auth, ownership, friendship, challenge, report, upload, AI-input and logging weaknesses.
+- [x] Remove every known critical/high production dependency vulnerability; two moderate Capacitor CLI transitives remain upstream.
+- [x] Run 11 unit tests, typecheck, build checks, signed-in attack probes and rollback-only database authorization tests.
+- [x] Produce the final severity, fixes, verification and open-issues report.
+- [ ] Publish to deploy the upgraded MCP edge function; the development deploy intentionally withheld it.
+- [ ] Product decision: self-reported completion of a user's own real-world tasks can still affect leaderboard scores.
+- [ ] Optional hardening: proxy photo content for immediate revocation; new signed links currently expire within 60 seconds.
+- [ ] Custom per-user AI rate limits were explicitly declined; input bounds were added instead.

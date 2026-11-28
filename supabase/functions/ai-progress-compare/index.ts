@@ -16,7 +16,21 @@ serve(async (req) => {
         status: auth.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-    const { beforeUrl, afterUrl, beforeDate, afterDate, goal, targetUrl } = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > 9_000_000) {
+      return new Response(JSON.stringify({ error: "Request too large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    let body: any;
+    try { body = JSON.parse(rawBody); } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const { beforeUrl, afterUrl, beforeDate, afterDate, goal, targetUrl } = body ?? {};
+    if (!['cut', 'recomp', 'bulk'].includes(goal)) {
+      return new Response(JSON.stringify({ error: "Invalid goal" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if (![beforeDate, afterDate].every((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d))) {
+      return new Response(JSON.stringify({ error: "Invalid dates" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     if (!LOVABLE_API_KEY) throw new Error("LOVABLE_API_KEY missing");
 
@@ -31,7 +45,12 @@ serve(async (req) => {
         return storagePrefix.length > 0 && u.startsWith(storagePrefix);
       } catch { return false; }
     };
-    if (!isAllowedUrl(beforeUrl) || !isAllowedUrl(afterUrl) || (targetUrl !== undefined && targetUrl !== null && targetUrl !== "" && !isAllowedUrl(targetUrl))) {
+    const isAllowedTarget = (value: unknown) =>
+      isAllowedUrl(value) || (
+        typeof value === 'string' && value.length <= 7_000_000 &&
+        /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)
+      );
+    if (!isAllowedUrl(beforeUrl) || !isAllowedUrl(afterUrl) || (targetUrl !== undefined && targetUrl !== null && targetUrl !== "" && !isAllowedTarget(targetUrl))) {
       return new Response(JSON.stringify({ error: "Invalid image URL" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -137,6 +156,7 @@ ${targetUrl ? `### 🎯 חשוב: קיבלת גם תמונת יעד (תמונה 
       },
       body: JSON.stringify({
         model: "google/gemini-2.5-pro",
+        max_tokens: 4000,
         messages: [
           { role: "system", content: systemPrompt },
           {
@@ -158,8 +178,7 @@ ${targetUrl ? `### 🎯 חשוב: קיבלת גם תמונת יעד (תמונה 
     });
 
     if (!response.ok) {
-      const t = await response.text();
-      console.error("AI error:", response.status, t);
+      console.error("ai-progress-compare: gateway error", response.status);
       if (response.status === 429) {
         return new Response(JSON.stringify({ error: "יותר מדי בקשות. נסה שוב בעוד דקה." }), {
           status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },

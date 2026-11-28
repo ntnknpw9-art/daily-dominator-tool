@@ -15,6 +15,13 @@
       "when": 1794732858392,
       "tag": "0001_progress_photos_storage_owner_bound",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795898193543,
+      "tag": "0002_harden_ownership_and_server_stats",
+      "breakpoints": true
     }
   ]
 }

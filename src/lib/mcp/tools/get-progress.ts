@@ -11,6 +11,8 @@ export default defineTool({
     days: z
       .number()
       .int()
+      .min(1)
+      .max(90)
       .optional()
       .describe("How many past days of completions to include (default 7, max 90)."),
   },

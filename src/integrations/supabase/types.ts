@@ -1238,6 +1238,7 @@ export type Database = {
           read_ct: number
         }[]
       }
+      sync_my_stats: { Args: { _sync_season?: boolean }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"
