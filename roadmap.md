@@ -13,3 +13,10 @@
 - [x] Verified in the running app: confirm dialog, "החשבון נמחק", login screen shown, local session cleared, no rows left for the account.
 # Radar labels (Nov 2026)
 - [x] Performance-profile radar: RTL page flipped Recharts' start/end tick anchors, pulling long labels inside the chart; custom tick renderer now places every label outside the grid. Verified in the running app.
+# Comprehensive security audit (Nov 2026)
+- [x] Run the quick database scan: no basic findings; start the deep code scan.
+- [ ] Audit authentication, admin authorization, forms, storage, payments, MCP and edge functions; fix only confirmed vulnerabilities.
+- [ ] Remediate vulnerable production dependencies and re-scan the lockfile.
+- [ ] Run controlled authorization/input tests without modifying real user data.
+- [ ] Produce the final severity, fixes, verification and open-issues report.
+- [ ] Review deep-scan findings when the background scan completes.

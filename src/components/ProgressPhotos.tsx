@@ -14,6 +14,7 @@ import ApplyPlanDialog from './ApplyPlanDialog';
 import PlanHistoryDialog from './PlanHistoryDialog';
 import ReportPhotoDialog from './ReportPhotoDialog';
 import CommunityEula, { hasAcceptedEula } from './CommunityEula';
+import { PROGRESS_PHOTO_EXTENSIONS, progressPhotoPath, validateProgressPhotoFile } from '@/lib/progressPhotoSecurity';
 
 interface ProgressPhoto {
   id: string;
@@ -140,11 +141,11 @@ const ProgressPhotos = () => {
   const signPhotoUrls = async (rows: ProgressPhoto[]): Promise<ProgressPhoto[]> => {
     return Promise.all(
       rows.map(async (p) => {
-        const path = p.image_url.split('/progress-photos/')[1];
+        const path = progressPhotoPath(p.image_url, p.user_id);
         if (!path) return p;
         const { data } = await supabase.storage
           .from('progress-photos')
-          .createSignedUrl(path, 60 * 60);
+          .createSignedUrl(path, 60);
         return data?.signedUrl ? { ...p, image_url: data.signedUrl } : p;
       })
     );
@@ -176,7 +177,13 @@ const ProgressPhotos = () => {
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (files.length === 0) return;
-    
+    const invalid = files.map(validateProgressPhotoFile).find(Boolean);
+    if (invalid) {
+      toast.error(invalid);
+      e.target.value = '';
+      return;
+    }
+
     setSelectedFiles(prev => [...prev, ...files]);
     const newPreviews = files.map(f => URL.createObjectURL(f));
     setPreviews(prev => [...prev, ...newPreviews]);
@@ -196,7 +203,9 @@ const ProgressPhotos = () => {
       const today = new Date().toISOString().split('T')[0];
 
       for (const file of selectedFiles) {
-        const ext = file.name.split('.').pop();
+        const invalid = validateProgressPhotoFile(file);
+        if (invalid) throw new Error(invalid);
+        const ext = PROGRESS_PHOTO_EXTENSIONS[file.type];
         const fileName = `${user.id}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
 
         const { error: uploadError } = await supabase.storage
@@ -244,11 +253,22 @@ const ProgressPhotos = () => {
   };
 
   const deletePhoto = async (photo: ProgressPhoto) => {
-    const path = photo.image_url.split('/progress-photos/')[1];
-    if (path) {
-      await supabase.storage.from('progress-photos').remove([path]);
+    if (!user) return;
+    const path = progressPhotoPath(photo.image_url, user.id);
+    if (!path) {
+      toast.error('לא ניתן לאמת את נתיב התמונה');
+      return;
     }
-    await supabase.from('progress_photos').delete().eq('id', photo.id);
+    const { error: storageError } = await supabase.storage.from('progress-photos').remove([path]);
+    if (storageError) {
+      toast.error('מחיקת קובץ התמונה נכשלה');
+      return;
+    }
+    const { error } = await supabase.from('progress_photos').delete().eq('id', photo.id);
+    if (error) {
+      toast.error('מחיקת רשומת התמונה נכשלה');
+      return;
+    }
     toast.success('תמונה נמחקה');
     fetchPhotos();
     fetchCommunityPhotos();
@@ -346,7 +366,7 @@ const ProgressPhotos = () => {
                 type="file"
                 ref={fileInputRef}
                 className="hidden"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 multiple
                 onChange={handleFileSelect}
               />
@@ -492,7 +512,7 @@ const ProgressPhotos = () => {
                   <input
                     type="file"
                     ref={targetInputRef}
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp"
                     className="hidden"
                     onChange={handleTargetSelect}
                   />

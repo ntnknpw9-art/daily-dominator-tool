@@ -3,14 +3,14 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.24.0";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@3.6.0";
 
 // src/lib/mcp/tools/list-tasks.ts
-import { defineTool } from "npm:@lovable.dev/mcp-js@0.24.0";
-import { z } from "npm:zod@^3.25.76";
+import { defineTool } from "npm:@lovable.dev/mcp-js@3.6.0";
+import { z } from "npm:zod@4.6.7";
 
 // src/lib/mcp/supabase.ts
-import { createClient } from "npm:@supabase/supabase-js@^2.103.0";
+import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 function supabaseForUser(ctx) {
   return createClient(
     process.env.SUPABASE_URL,
@@ -31,7 +31,11 @@ function failure(message) {
   return { content: [{ type: "text", text: message }], isError: true };
 }
 function ok(text, structuredContent) {
-  return { content: [{ type: "text", text }], structuredContent };
+  return {
+    content: [{ type: "text", text }],
+    // Supabase rows are JSON values; the newer MCP SDK exposes a recursive JSON type.
+    structuredContent
+  };
 }
 function todayInJerusalem() {
   return new Intl.DateTimeFormat("en-CA", {
@@ -63,8 +67,8 @@ var list_tasks_default = defineTool({
 });
 
 // src/lib/mcp/tools/create-task.ts
-import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@0.24.0";
-import { z as z2 } from "npm:zod@^3.25.76";
+import { defineTool as defineTool2 } from "npm:@lovable.dev/mcp-js@3.6.0";
+import { z as z2 } from "npm:zod@4.6.7";
 var create_task_default = defineTool2({
   name: "create_task",
   title: "Create task",
@@ -102,8 +106,8 @@ var create_task_default = defineTool2({
 });
 
 // src/lib/mcp/tools/complete-task.ts
-import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@0.24.0";
-import { z as z3 } from "npm:zod@^3.25.76";
+import { defineTool as defineTool3 } from "npm:@lovable.dev/mcp-js@3.6.0";
+import { z as z3 } from "npm:zod@4.6.7";
 var complete_task_default = defineTool3({
   name: "complete_task",
   title: "Mark task complete",
@@ -136,8 +140,8 @@ var complete_task_default = defineTool3({
 });
 
 // src/lib/mcp/tools/get-progress.ts
-import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@0.24.0";
-import { z as z4 } from "npm:zod@^3.25.76";
+import { defineTool as defineTool4 } from "npm:@lovable.dev/mcp-js@3.6.0";
+import { z as z4 } from "npm:zod@4.6.7";
 var get_progress_default = defineTool4({
   name: "get_progress",
   title: "Get progress & streak",
@@ -168,8 +172,8 @@ var get_progress_default = defineTool4({
 });
 
 // src/lib/mcp/tools/add-journal-entry.ts
-import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@0.24.0";
-import { z as z5 } from "npm:zod@^3.25.76";
+import { defineTool as defineTool5 } from "npm:@lovable.dev/mcp-js@3.6.0";
+import { z as z5 } from "npm:zod@4.6.7";
 var add_journal_entry_default = defineTool5({
   name: "add_journal_entry",
   title: "Add reflection journal entry",
@@ -221,5 +225,5 @@ var mcp_default = defineMcp({
 });
 
 // lovable-mcp-supabase-entry.ts
-import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@0.24.0/stacks/supabase";
+import { createSupabaseHandler } from "npm:@lovable.dev/mcp-js@3.6.0/stacks/supabase";
 Deno.serve(createSupabaseHandler(mcp_default, { functionName: "mcp" }));

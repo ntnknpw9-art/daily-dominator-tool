@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import type { ToolContext } from "@lovable.dev/mcp-js";
+import type { JsonValueInput, ToolContext } from "@lovable.dev/mcp-js";
 
 /**
  * Builds a Supabase client that acts as the signed-in MCP caller.
@@ -28,7 +28,11 @@ export function failure(message: string) {
 }
 
 export function ok(text: string, structuredContent?: Record<string, unknown>) {
-  return { content: [{ type: "text" as const, text }], structuredContent };
+  return {
+    content: [{ type: "text" as const, text }],
+    // Supabase rows are JSON values; the newer MCP SDK exposes a recursive JSON type.
+    structuredContent: structuredContent as JsonValueInput | undefined,
+  };
 }
 
 /** Today's date in Asia/Jerusalem as YYYY-MM-DD. */
