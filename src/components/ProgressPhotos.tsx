@@ -15,11 +15,13 @@ import PlanHistoryDialog from './PlanHistoryDialog';
 import ReportPhotoDialog from './ReportPhotoDialog';
 import CommunityEula, { hasAcceptedEula } from './CommunityEula';
 import { PROGRESS_PHOTO_EXTENSIONS, progressPhotoPath, validateProgressPhotoFile } from '@/lib/progressPhotoSecurity';
+import { loadProgressPhoto } from '@/lib/progressPhotoLoader';
 
 interface ProgressPhoto {
   id: string;
   user_id: string;
   image_url: string;
+  displayUrl?: string;
   photo_type: string;
   caption: string | null;
   is_public: boolean;
@@ -50,6 +52,7 @@ const ProgressPhotos = () => {
   const [eulaOpen, setEulaOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const targetInputRef = useRef<HTMLInputElement>(null);
+  const photoObjectUrlsRef = useRef<Set<string>>(new Set());
 
   const requireEulaThen = (next: () => void) => {
     if (hasAcceptedEula()) { next(); return; }
@@ -102,8 +105,8 @@ const ProgressPhotos = () => {
     try {
       const { data, error } = await supabase.functions.invoke('ai-progress-compare', {
         body: {
-          beforeUrl: compareBefore.image_url,
-          afterUrl: compareAfter.image_url,
+          beforePhotoId: compareBefore.id,
+          afterPhotoId: compareAfter.id,
           beforeDate: compareBefore.photo_date,
           afterDate: compareAfter.photo_date,
           goal: selectedGoal,
@@ -138,15 +141,20 @@ const ProgressPhotos = () => {
     };
   }, [previews]);
 
-  const signPhotoUrls = async (rows: ProgressPhoto[]): Promise<ProgressPhoto[]> => {
+  useEffect(() => {
+    const objectUrls = photoObjectUrlsRef.current;
+    return () => {
+      objectUrls.forEach(url => URL.revokeObjectURL(url));
+      objectUrls.clear();
+    };
+  }, []);
+
+  const loadPhotoUrls = async (rows: ProgressPhoto[]): Promise<ProgressPhoto[]> => {
     return Promise.all(
       rows.map(async (p) => {
-        const path = progressPhotoPath(p.image_url, p.user_id);
-        if (!path) return p;
-        const { data } = await supabase.storage
-          .from('progress-photos')
-          .createSignedUrl(path, 60);
-        return data?.signedUrl ? { ...p, image_url: data.signedUrl } : p;
+        const displayUrl = await loadProgressPhoto(p.id);
+        if (displayUrl) photoObjectUrlsRef.current.add(displayUrl);
+        return { ...p, displayUrl };
       })
     );
   };
@@ -158,7 +166,7 @@ const ProgressPhotos = () => {
       .select('*')
       .eq('user_id', user.id)
       .order('photo_date', { ascending: false });
-    if (data) setPhotos(await signPhotoUrls(data as ProgressPhoto[]));
+    if (data) setPhotos(await loadPhotoUrls(data as ProgressPhoto[]));
   };
 
   const fetchCommunityPhotos = async () => {
@@ -170,7 +178,7 @@ const ProgressPhotos = () => {
       .limit(50);
     if (data) {
       const filtered = (data as ProgressPhoto[]).filter(p => !blockedIds.has(p.user_id));
-      setCommunityPhotos(await signPhotoUrls(filtered));
+      setCommunityPhotos(await loadPhotoUrls(filtered));
     }
   };
 
@@ -268,6 +276,10 @@ const ProgressPhotos = () => {
     if (error) {
       toast.error('מחיקת רשומת התמונה נכשלה');
       return;
+    }
+    if (photo.displayUrl) {
+      URL.revokeObjectURL(photo.displayUrl);
+      photoObjectUrlsRef.current.delete(photo.displayUrl);
     }
     toast.success('תמונה נמחקה');
     fetchPhotos();
@@ -460,7 +472,7 @@ const ProgressPhotos = () => {
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                       {myBefore.map(p => (
                         <button key={p.id} onClick={() => setCompareBefore(p)} className="rounded-lg overflow-hidden border-2 border-border/30 hover:border-primary transition-colors">
-                          <img src={p.image_url} alt="" className="w-full aspect-square object-cover" />
+                          <img src={p.displayUrl} alt="" className="w-full aspect-square object-cover" />
                           <span className="text-[10px] text-muted-foreground block py-0.5">{p.photo_date}</span>
                         </button>
                       ))}
@@ -473,7 +485,7 @@ const ProgressPhotos = () => {
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                       {myAfter.map(p => (
                         <button key={p.id} onClick={() => setCompareAfter(p)} className="rounded-lg overflow-hidden border-2 border-border/30 hover:border-primary transition-colors">
-                          <img src={p.image_url} alt="" className="w-full aspect-square object-cover" />
+                          <img src={p.displayUrl} alt="" className="w-full aspect-square object-cover" />
                           <span className="text-[10px] text-muted-foreground block py-0.5">{p.photo_date}</span>
                         </button>
                       ))}
@@ -493,7 +505,7 @@ const ProgressPhotos = () => {
                     בחר מחדש
                   </Button>
                 </div>
-                <BeforeAfterSlider before={compareBefore.image_url} after={compareAfter.image_url} />
+                <BeforeAfterSlider before={compareBefore.displayUrl} after={compareAfter.displayUrl} />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>📷 לפני — {compareBefore.photo_date}</span>
                   <span>💪 אחרי — {compareAfter.photo_date}</span>
@@ -613,7 +625,7 @@ const ProgressPhotos = () => {
                         </Badge>
                         <span className="text-xs font-bold text-muted-foreground">{p.photo_date}</span>
                       </div>
-                      <img src={p.image_url} alt="" className="w-full h-auto max-h-[300px] object-cover rounded-lg mb-2" />
+                      <img src={p.displayUrl} alt="" className="w-full h-auto max-h-[300px] object-cover rounded-lg mb-2" />
                       {p.caption && <p className="text-sm italic text-foreground bg-muted/30 p-2 rounded">"{p.caption}"</p>}
                     </div>
                   </div>
@@ -682,7 +694,7 @@ const PhotoCard = ({
 }) => (
   <div className="relative rounded-lg overflow-hidden border border-border/20 group">
     <img
-      src={photo.image_url}
+      src={photo.displayUrl}
       alt={photo.caption || 'תמונת התקדמות'}
       className="w-full aspect-square object-cover"
       loading="lazy"
@@ -725,7 +737,7 @@ const PhotoCard = ({
   </div>
 );
 
-const BeforeAfterSlider = ({ before, after }: { before: string; after: string }) => {
+const BeforeAfterSlider = ({ before, after }: { before?: string; after?: string }) => {
   const [sliderPos, setSliderPos] = useState(50);
   const containerRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
@@ -846,7 +858,7 @@ const CommunityCard = ({ before, after, photos, userId, onBlock }: {
       <div className="grid grid-cols-2 gap-0.5">
         <div className="relative">
           {before ? (
-            <img src={before.image_url} alt="לפני" className="w-full aspect-square object-cover" loading="lazy" />
+            <img src={before.displayUrl} alt="לפני" className="w-full aspect-square object-cover" loading="lazy" />
           ) : (
             <div className="w-full aspect-square bg-muted/30 flex items-center justify-center text-muted-foreground text-sm">אין תמונת לפני</div>
           )}
@@ -854,7 +866,7 @@ const CommunityCard = ({ before, after, photos, userId, onBlock }: {
         </div>
         <div className="relative">
           {after ? (
-            <img src={after.image_url} alt="אחרי" className="w-full aspect-square object-cover" loading="lazy" />
+            <img src={after.displayUrl} alt="אחרי" className="w-full aspect-square object-cover" loading="lazy" />
           ) : (
             <div className="w-full aspect-square bg-muted/30 flex items-center justify-center text-muted-foreground text-sm">אין תמונת אחרי</div>
           )}

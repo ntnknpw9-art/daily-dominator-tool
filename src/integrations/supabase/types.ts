@@ -1221,6 +1221,10 @@ export type Database = {
       }
       is_blocked_with: { Args: { _other: string }; Returns: boolean }
       is_friend_of: { Args: { _other: string }; Returns: boolean }
+      is_valid_task_completion_date: {
+        Args: { _completion_date: string; _task_id: string }
+        Returns: boolean
+      }
       move_to_dlq: {
         Args: {
           dlq_name: string

@@ -22,6 +22,13 @@
       "when": 1795898193543,
       "tag": "0002_harden_ownership_and_server_stats",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795898897051,
+      "tag": "0003_validate_task_completion_dates",
+      "breakpoints": true
     }
   ]
 }

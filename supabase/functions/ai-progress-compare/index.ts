@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { requireUser } from "../_shared/auth.ts";
+import { progressPhotoPath } from "../_shared/progress-photo.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -24,7 +25,11 @@ serve(async (req) => {
     try { body = JSON.parse(rawBody); } catch {
       return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    const { beforeUrl, afterUrl, beforeDate, afterDate, goal, targetUrl } = body ?? {};
+    const { beforePhotoId, afterPhotoId, beforeDate, afterDate, goal, targetUrl } = body ?? {};
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidPattern.test(beforePhotoId) || !uuidPattern.test(afterPhotoId) || beforePhotoId === afterPhotoId) {
+      return new Response(JSON.stringify({ error: "Invalid photo ids" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     if (!['cut', 'recomp', 'bulk'].includes(goal)) {
       return new Response(JSON.stringify({ error: "Invalid goal" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -50,11 +55,37 @@ serve(async (req) => {
         typeof value === 'string' && value.length <= 7_000_000 &&
         /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value)
       );
-    if (!isAllowedUrl(beforeUrl) || !isAllowedUrl(afterUrl) || (targetUrl !== undefined && targetUrl !== null && targetUrl !== "" && !isAllowedTarget(targetUrl))) {
+    if (targetUrl !== undefined && targetUrl !== null && targetUrl !== "" && !isAllowedTarget(targetUrl)) {
       return new Response(JSON.stringify({ error: "Invalid image URL" }), {
         status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Only the owner's database rows are accepted. Short-lived URLs are created
+    // inside this function for the AI gateway and are never returned to the browser.
+    const { data: ownedPhotos, error: photosError } = await auth.supabase
+      .from("progress_photos")
+      .select("id,user_id,image_url")
+      .in("id", [beforePhotoId, afterPhotoId])
+      .eq("user_id", auth.user.id);
+    if (photosError || !ownedPhotos || ownedPhotos.length !== 2) {
+      return new Response(JSON.stringify({ error: "Photos unavailable" }), {
+        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const signOwnedPhoto = async (photoId: string) => {
+      const photo = ownedPhotos.find((item) => item.id === photoId);
+      const path = photo ? progressPhotoPath(photo.image_url, photo.user_id) : null;
+      if (!path) throw new Error("Invalid owned photo path");
+      const { data, error } = await auth.supabase.storage.from("progress-photos").createSignedUrl(path, 60);
+      if (error || !data?.signedUrl) throw new Error("Owned photo signing failed");
+      return data.signedUrl;
+    };
+    const [beforeUrl, afterUrl] = await Promise.all([
+      signOwnedPhoto(beforePhotoId),
+      signOwnedPhoto(afterPhotoId),
+    ]);
 
     const goalText = goal === 'cut'
       ? 'חיטוב — ירידה באחוזי שומן תוך שמירה על מסת שריר'

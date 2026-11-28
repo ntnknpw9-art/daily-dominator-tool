@@ -19,7 +19,10 @@
 - [x] Remove every known critical/high production dependency vulnerability; two moderate Capacitor CLI transitives remain upstream.
 - [x] Run 11 unit tests, typecheck, build checks, signed-in attack probes and rollback-only database authorization tests.
 - [x] Produce the final severity, fixes, verification and open-issues report.
-- [ ] Publish to deploy the upgraded MCP edge function; the development deploy intentionally withheld it.
-- [ ] Product decision: self-reported completion of a user's own real-world tasks can still affect leaderboard scores.
-- [ ] Optional hardening: proxy photo content for immediate revocation; new signed links currently expire within 60 seconds.
-- [ ] Custom per-user AI rate limits were explicitly declined; input bounds were added instead.
+# Security follow-up (Nov 2026)
+- [ ] Validate own-task completion dates server-side without changing normal completion flows; real-world honesty remains self-reported.
+- [ ] Replace browser-signed photo URLs with per-load authorization and preserve private upload, display, comparison and deletion.
+- [x] Resolve Capacitor CLI's Glob/Minimatch advisories through its supported Rimraf range; no version override.
+- [ ] Publish and verify the secured MCP revision with a real OAuth MCP client.
+- [ ] Run unit tests, typecheck, build/security checks and produce a verified follow-up report.
+- [x] Custom per-user AI rate limits remain explicitly declined; input bounds stay unchanged.
