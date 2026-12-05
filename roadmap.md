@@ -19,13 +19,15 @@
 - [x] Remove every known critical/high production dependency vulnerability; two moderate Capacitor CLI transitives remain upstream.
 - [x] Run 11 unit tests, typecheck, build checks, signed-in attack probes and rollback-only database authorization tests.
 - [x] Produce the final severity, fixes, verification and open-issues report.
-# Security follow-up (Nov 2026)
-- [ ] Fix and verify forged initial duel winners/scores; user authorized this scope extension on Dec 5.
-- [ ] Validate own-task completion dates server-side without changing normal completion flows; real-world honesty remains self-reported.
-- [ ] Replace browser-signed photo URLs with per-load authorization and preserve private upload, display, comparison and deletion.
-- [x] Resolve Capacitor CLI's Glob/Minimatch advisories through its supported Rimraf range; no version override.
-- [ ] Publish and verify the secured MCP revision with a real OAuth MCP client.
-- [ ] Run unit tests, typecheck, build/security checks and produce a verified follow-up report.
+# Security follow-up (Nov–Dec 2026)
+- [x] Forged initial duel winners/scores blocked; normal pending duel creation still works (rollback-only live test re-run Dec 5).
+- [x] Own-task completion dates validated server-side (future, out-of-range, invalid and unscheduled dates rejected; valid date accepted). Real-world honesty remains self-reported.
+- [x] Photos load through per-request authorization; unauthenticated, anon-key and forged-token loads return 401.
+- [x] Glob/Minimatch, cross-spawn and react-router advisories cleared within supported ranges; no overrides.
+- [ ] node-tar advisories via @capacitor/cli: every released CLI (8.x, 9.x) pins tar ^7 and the fix is tar 8 — waits on an upstream Capacitor release. Build-time tool only, not shipped in the app.
+- [x] Secured MCP revision published and verified with a real OAuth client (list_tasks, get_progress); unauthenticated, forged and anon-key calls return 401.
+- [ ] Pending friend requests still unlock the recipient's stats (deep-scan warning) — outside the approved scope; waits on the user's approval.
+- [x] 25 unit tests, build, quick database scan and dependency scan re-run after the changes.
 - [x] Custom per-user AI rate limits remain explicitly declined; input bounds stay unchanged.
 
 # AI coach monitoring (Dec 2026)
