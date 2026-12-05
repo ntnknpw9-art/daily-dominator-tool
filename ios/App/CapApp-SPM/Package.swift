@@ -12,15 +12,15 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ionic-team/capacitor-swift-pm.git", exact: "8.6.2"),
-        .package(name: "CapacitorCommunityAppleSignIn", path: "../../../node_modules/@capacitor-community/apple-sign-in"),
-        .package(name: "CapacitorBrowser", path: "../../../node_modules/@capacitor/browser"),
-        .package(name: "CapacitorFilesystem", path: "../../../node_modules/@capacitor/filesystem"),
-        .package(name: "CapacitorLocalNotifications", path: "../../../node_modules/@capacitor/local-notifications"),
-        .package(name: "CapacitorShare", path: "../../../node_modules/@capacitor/share"),
-        .package(name: "CapacitorStatusBar", path: "../../../node_modules/@capacitor/status-bar"),
-        .package(name: "CapgoCapacitorHealth", path: "../../../node_modules/@capgo/capacitor-health"),
-        .package(name: "CapgoCapacitorSocialLogin", path: "../../../node_modules/@capgo/capacitor-social-login"),
-        .package(name: "RevenuecatPurchasesCapacitor", path: "../../../node_modules/@revenuecat/purchases-capacitor")
+        .package(name: "CapacitorCommunityAppleSignIn", path: "../../../../persist/node_modules/@capacitor-community/apple-sign-in"),
+        .package(name: "CapacitorBrowser", path: "../../../../persist/node_modules/@capacitor/browser"),
+        .package(name: "CapacitorFilesystem", path: "../../../../persist/node_modules/@capacitor/filesystem"),
+        .package(name: "CapacitorLocalNotifications", path: "../../../../persist/node_modules/@capacitor/local-notifications"),
+        .package(name: "CapacitorShare", path: "../../../../persist/node_modules/@capacitor/share"),
+        .package(name: "CapacitorStatusBar", path: "../../../../persist/node_modules/@capacitor/status-bar"),
+        .package(name: "CapgoCapacitorHealth", path: "../../../../persist/node_modules/@capgo/capacitor-health"),
+        .package(name: "CapgoCapacitorSocialLogin", path: "../../../../persist/node_modules/@capgo/capacitor-social-login"),
+        .package(name: "RevenuecatPurchasesCapacitor", path: "../../../../persist/node_modules/@revenuecat/purchases-capacitor")
     ],
     targets: [
         .target(

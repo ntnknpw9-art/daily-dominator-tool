@@ -6,11 +6,15 @@ import type { JsonValueInput, ToolContext } from "@lovable.dev/mcp-js";
  * The verified OAuth bearer token is forwarded so RLS runs as that user.
  */
 export function supabaseForUser(ctx: ToolContext) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY;
+  const token = ctx.getToken();
+  if (!url || !key || !token) throw new Error("Verified caller and backend configuration required");
   return createClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_PUBLISHABLE_KEY!,
+    url,
+    key,
     {
-      global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
+      global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false, autoRefreshToken: false },
     },
   );

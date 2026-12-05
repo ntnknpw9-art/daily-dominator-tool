@@ -20,6 +20,7 @@
 - [x] Run 11 unit tests, typecheck, build checks, signed-in attack probes and rollback-only database authorization tests.
 - [x] Produce the final severity, fixes, verification and open-issues report.
 # Security follow-up (Nov 2026)
+- [ ] Fix and verify forged initial duel winners/scores; user authorized this scope extension on Dec 5.
 - [ ] Validate own-task completion dates server-side without changing normal completion flows; real-world honesty remains self-reported.
 - [ ] Replace browser-signed photo URLs with per-load authorization and preserve private upload, display, comparison and deletion.
 - [x] Resolve Capacitor CLI's Glob/Minimatch advisories through its supported Rimraf range; no version override.

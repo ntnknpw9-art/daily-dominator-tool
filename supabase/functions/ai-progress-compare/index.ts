@@ -25,8 +25,29 @@ serve(async (req) => {
     try { body = JSON.parse(rawBody); } catch {
       return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
-    const { beforePhotoId, afterPhotoId, beforeDate, afterDate, goal, targetUrl } = body ?? {};
+    const { beforeDate, afterDate, goal, targetUrl } = body ?? {};
+    let { beforePhotoId, afterPhotoId } = body ?? {};
     const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    // Older installed apps send storage URLs. Resolve those only against
+    // caller-owned rows so the security update preserves their comparison flow.
+    if (beforePhotoId === undefined && afterPhotoId === undefined) {
+      const legacyPaths = [body?.beforeUrl, body?.afterUrl].map((url) =>
+        typeof url === "string" && url.length <= 2000
+          ? progressPhotoPath(url, auth.user.id)
+          : null
+      );
+      if (legacyPaths.every(Boolean)) {
+        const canonicalUrls = legacyPaths.map((path) =>
+          auth.supabase.storage.from("progress-photos").getPublicUrl(path ?? "").data.publicUrl
+        );
+        const { data: legacyPhotos } = await auth.supabase.from("progress_photos")
+          .select("id,image_url")
+          .eq("user_id", auth.user.id)
+          .in("image_url", canonicalUrls);
+        beforePhotoId = legacyPhotos?.find((photo) => photo.image_url === canonicalUrls[0])?.id;
+        afterPhotoId = legacyPhotos?.find((photo) => photo.image_url === canonicalUrls[1])?.id;
+      }
+    }
     if (!uuidPattern.test(beforePhotoId) || !uuidPattern.test(afterPhotoId) || beforePhotoId === afterPhotoId) {
       return new Response(JSON.stringify({ error: "Invalid photo ids" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }

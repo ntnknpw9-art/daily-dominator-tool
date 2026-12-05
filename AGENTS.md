@@ -4,3 +4,6 @@
 - Shared-file storage reads must bind the file to its uploader (owner folder = the sharing row's user_id) and honor user blocks; matching only on a client-written URL lets anyone unlock others' private files.
 - iOS Info.plist must not set FacebookAppID unless FacebookClientToken is also set (Facebook auto-init stays off otherwise); the Facebook SDK bundled with the social-login plugin crashes TestFlight/App Store builds at launch without a client token.
 - The iOS app must use the UIScene life cycle (SceneDelegate creates the window and forwards URLs to Capacitor's SceneDelegateProxy; AppDelegate creates no window); apps built with the iOS 27 SDK without it crash immediately at launch.
+- Render progress photos via caller-authorized, no-store image loads and keep storage metadata separate from local blob URLs; each new load must recheck sharing and blocks.
+- Resolve comparison photo inputs against caller-owned rows, including legacy installed-app URLs; never forward caller-chosen storage URLs directly to the image model.
+- Enforce completion date integrity and initial duel outcomes in database policies, not just UI or MCP validation, so direct API calls follow the same rules.

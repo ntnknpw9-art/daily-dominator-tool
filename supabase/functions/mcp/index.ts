@@ -12,11 +12,15 @@ import { z } from "npm:zod@4.6.7";
 // src/lib/mcp/supabase.ts
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 function supabaseForUser(ctx) {
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY;
+  const token = ctx.getToken();
+  if (!url || !key || !token) throw new Error("Verified caller and backend configuration required");
   return createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_PUBLISHABLE_KEY,
+    url,
+    key,
     {
-      global: { headers: { Authorization: `Bearer ${ctx.getToken()}` } },
+      global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { persistSession: false, autoRefreshToken: false }
     }
   );
@@ -217,9 +221,9 @@ var add_journal_entry_default = defineTool5({
 // src/lib/mcp/index.ts
 var projectRef = "jtdxblauyfhfvszlbppz";
 var mcp_default = defineMcp({
-  name: "daily-dominator-mcp",
-  title: "Daily Dominator",
-  version: "0.1.0",
+  name: "my-daily-drive",
+  title: "My Daily Drive",
+  version: "0.1.1",
   instructions: "Tools for Daily Dominator, a Hebrew self-discipline and fitness tracker. Use `list_tasks` to see the user's recurring tasks and workout plans, `create_task` to add one, `complete_task` to check a task off for a date, `get_progress` for XP/level/streak and recent completions, and `add_journal_entry` for the daily reflection journal. All dates are Asia/Jerusalem and all user-facing text is Hebrew.",
   auth: auth.oauth.issuer({
     issuer: `https://${projectRef}.supabase.co/auth/v1`,

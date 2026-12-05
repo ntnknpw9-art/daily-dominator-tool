@@ -29,6 +29,13 @@
       "when": 1795898897051,
       "tag": "0003_validate_task_completion_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796469863172,
+      "tag": "0004_restrict_initial_duel_outcomes",
+      "breakpoints": true
     }
   ]
 }

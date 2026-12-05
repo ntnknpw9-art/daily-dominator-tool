@@ -154,7 +154,7 @@ const ProgressPhotos = () => {
       rows.map(async (p) => {
         const displayUrl = await loadProgressPhoto(p.id);
         if (displayUrl) photoObjectUrlsRef.current.add(displayUrl);
-        return { ...p, displayUrl };
+        return { ...p, displayUrl: displayUrl ?? undefined };
       })
     );
   };

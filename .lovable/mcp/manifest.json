@@ -11,9 +11,9 @@
   },
   "mcp": {
     "server": {
-      "name": "daily-dominator-mcp",
-      "version": "0.1.0",
-      "title": "Daily Dominator"
+      "name": "my-daily-drive",
+      "version": "0.1.1",
+      "title": "My Daily Drive"
     },
     "tools": [
       {

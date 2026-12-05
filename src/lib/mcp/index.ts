@@ -8,9 +8,9 @@ import addJournalEntryTool from "./tools/add-journal-entry";
 const projectRef = import.meta.env.VITE_SUPABASE_PROJECT_ID ?? "project-ref-unset";
 
 export default defineMcp({
-  name: "daily-dominator-mcp",
-  title: "Daily Dominator",
-  version: "0.1.0",
+  name: "my-daily-drive",
+  title: "My Daily Drive",
+  version: "0.1.1",
   instructions:
     "Tools for Daily Dominator, a Hebrew self-discipline and fitness tracker. Use `list_tasks` to see the user's recurring tasks and workout plans, `create_task` to add one, `complete_task` to check a task off for a date, `get_progress` for XP/level/streak and recent completions, and `add_journal_entry` for the daily reflection journal. All dates are Asia/Jerusalem and all user-facing text is Hebrew.",
   auth: auth.oauth.issuer({
