@@ -1,54 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { ALLOWED_MODES, normalizeMessages } from "../_shared/ai-coach-validation.ts";
 import { requireUser } from "../_shared/auth.ts";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 
 const MAX_REQUEST_CHARS = 35_000_000;
 const MAX_CONTEXT_CHARS = 100_000;
-const MAX_MESSAGES = 50;
-const MAX_TEXT_CHARS = 20_000;
-const MAX_IMAGE_CHARS = 9_000_000;
-const ALLOWED_MODES = new Set(["analyze", "failure_analysis", "behavior_engine", "no_mercy", "nutrition_link"]);
-
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
   headers: { ...corsHeaders, "Content-Type": "application/json" },
 });
-
-function normalizeContent(content: unknown) {
-  if (typeof content === "string") return content.length <= MAX_TEXT_CHARS ? content : null;
-  if (!Array.isArray(content) || content.length < 1 || content.length > 5) return null;
-  const normalized = [];
-  for (const part of content) {
-    if (part?.type === "text" && typeof part.text === "string" && part.text.length <= MAX_TEXT_CHARS) {
-      normalized.push({ type: "text", text: part.text });
-      continue;
-    }
-    const url = part?.image_url?.url;
-    if (
-      part?.type === "image_url" && typeof url === "string" && url.length <= MAX_IMAGE_CHARS &&
-      /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(url)
-    ) {
-      normalized.push({ type: "image_url", image_url: { url } });
-      continue;
-    }
-    return null;
-  }
-  return normalized;
-}
-
-function normalizeMessages(value: unknown) {
-  if (!Array.isArray(value) || value.length < 1 || value.length > MAX_MESSAGES) return null;
-  const messages = [];
-  for (const message of value) {
-    if (message?.role !== "user" && message?.role !== "assistant") return null;
-    // Assistant history is text-only; callers cannot inject system/developer roles.
-    if (message.role === "assistant" && typeof message.content !== "string") return null;
-    const content = normalizeContent(message.content);
-    if (content === null) return null;
-    messages.push({ role: message.role, content });
-  }
-  return messages;
-}
 
 const ACTION_PROTOCOL = `
 === פרוטוקול פעולות (חשוב!) ===

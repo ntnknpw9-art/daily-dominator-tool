@@ -27,3 +27,8 @@
 - [ ] Publish and verify the secured MCP revision with a real OAuth MCP client.
 - [ ] Run unit tests, typecheck, build/security checks and produce a verified follow-up report.
 - [x] Custom per-user AI rate limits remain explicitly declined; input bounds stay unchanged.
+
+# AI coach monitoring (Dec 2026)
+- [x] Reproduce rejected existing coach modes and 51-message histories against the live function.
+- [x] Restore all existing modes and validate/window long histories without deleting stored messages.
+- [x] Deploy and verify all four modes with 101 messages (HTTP 200 and completed reply streams), plus a real UI mode click with over 100 saved messages; 25 regression tests and automatic build passed.

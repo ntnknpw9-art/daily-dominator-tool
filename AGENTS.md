@@ -7,3 +7,5 @@
 - Render progress photos via caller-authorized, no-store image loads and keep storage metadata separate from local blob URLs; each new load must recheck sharing and blocks.
 - Resolve comparison photo inputs against caller-owned rows, including legacy installed-app URLs; never forward caller-chosen storage URLs directly to the image model.
 - Enforce completion date integrity and initial duel outcomes in database policies, not just UI or MCP validation, so direct API calls follow the same rules.
+
+- Keep AI coach validation in its pure shared module and window validated history instead of rejecting long conversations; installed clients can send full histories and all existing mode IDs must remain supported.
